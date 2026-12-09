@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game-Mechanic Analyzer</title>
+<meta name="claude:search" content="ReGame AI's Game-Mechanic Analyzer: a tabbed web app that checks a video game's design for features that push players to keep playing, such as endless levels, random rewards, streaks and time pressure. You type a game's name or upload its files, the AI writes up how it plays, and the app shows a nutrition-label style Design Facts report with healthier alternatives. Separate tabs hold the full report, a test set reviewed by people, accuracy results and the method.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a professional review tool, calm and exact; built by students, for children's wellbeing.
+   IDEA: a lab instrument for game design, with a nutrition-style "Design Facts" label as its readout.
+   PICTURE: the live Design Facts label on the Analyze tab.
+   COLOUR and TYPE: white panels on a cool grey; near-black app bar; one lime brand mark; red and amber for levels. Space Grotesk for headings, Inter for text.
+   LAYOUT: fixed app bar with tabs; each tab is one workspace up to 1240px; panels stack below 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#0e0f11);--panel:light-dark(#fff,#17191c);--ink:light-dark(#111318,#ebedf0);--mut:light-dark(#5d636c,#9aa1aa);--line:light-dark(#e1e4e8,#2a2d32);--bar:#0f1115;--lime:#d4f53c;--red:light-dark(#d1343a,#ff6b6f);--amb:light-dark(#b36f00,#f5b93a);--ok:light-dark(#1d7656,#5fd3a6);--soft:light-dark(#f7f8f9,#1d2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:28px}h3{font-size:17px}
+.mut{color:var(--mut)}.small{font-size:13px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}a.btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button:hover,a.btn:hover{border-color:var(--mut)}button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{background:var(--bar);color:#f2f3f5;position:sticky;top:0;z-index:5}
+.bar .in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.logo{width:36px;height:36px;border-radius:8px;flex:none;box-shadow:0 0 14px rgba(110,230,120,.45)}.logo svg{display:block}
+.brand b{font-family:"Space Grotesk",sans-serif;font-size:18px}.brand span{color:#9aa1aa;font-size:13px}
+.brand .ver{margin-left:auto;font-size:12px;color:#9aa1aa;border:1px solid #2d3138;border-radius:999px;padding:2px 10px;white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#b7bcc4;text-decoration:none;font-weight:600;padding:10px 14px 12px;border-bottom:3px solid transparent;display:flex;gap:8px;align-items:center;min-height:44px}
+nav a:hover{color:#fff}nav a[aria-selected=true]{color:#fff;border-color:var(--lime)}
+.badge{font-size:12px;background:#2a2e35;color:#fff;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+.badge.hot{background:var(--lime);color:#111}
+@media(max-width:600px){.brand span{display:none}}
+</style>
+<header class="bar"><div class="in">
+  <div class="brand">
+    <div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <defs>
+        <radialGradient id="lgSky" cx="35%" cy="30%" r="85%"><stop offset="0" stop-color="#5fdc7a"/><stop offset=".55" stop-color="#25a54a"/><stop offset="1" stop-color="#0f6a2c"/></radialGradient>
+        <linearGradient id="lgPad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset=".5" stop-color="#1a1c20"/><stop offset="1" stop-color="#000"/></linearGradient>
+        <radialGradient id="lgNeb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b8f5d0" stop-opacity=".5"/><stop offset="1" stop-color="#b8f5d0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="36" height="36" rx="8" fill="url(#lgSky)"/>
+      <ellipse cx="25" cy="10" rx="11" ry="6" fill="url(#lgNeb)"/>
+      <ellipse cx="18" cy="19" rx="15" ry="4.2" fill="none" stroke="#c8ffd9" stroke-opacity=".45" stroke-width=".8" transform="rotate(-18 18 19)"/>
+      <g fill="#fff"><circle cx="6" cy="7" r=".7"/><circle cx="29" cy="28" r=".6"/><circle cx="31" cy="6" r=".5"/><circle cx="8" cy="29" r=".5"/><circle cx="20" cy="5" r=".4"/><path d="M27.5 3.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></g>
+      <path d="M11.5 13.5h13c3.3 0 5.6 2.6 6.1 6.2l.6 4.3c.4 2.6-2.6 4.1-4.4 2.2l-2.6-2.7h-12.4l-2.6 2.7c-1.8 1.9-4.8.4-4.4-2.2l.6-4.3c.5-3.6 2.8-6.2 6.1-6.2z" fill="url(#lgPad)" stroke="#000" stroke-opacity=".6" stroke-width=".6"/>
+      <g fill="#7dff8f"><rect x="10.2" y="17.2" width="5" height="1.7" rx=".5"/><rect x="11.85" y="15.55" width="1.7" height="5" rx=".5"/></g>
+      <circle cx="23.6" cy="16.9" r="1.05" fill="#fff"/><circle cx="25.9" cy="19.1" r="1.05" fill="#7dff8f"/><circle cx="21.4" cy="19.1" r="1.05" fill="#7dff8f"/><circle cx="23.6" cy="21.2" r="1.05" fill="#fff"/>
+    </svg></div>
+    <b>ReGame AI</b><span>Game-Mechanic Analyzer · Module 1</span><span class="ver">Prototype</span>
+  </div>
+  <nav role="tablist" aria-label="Sections">
+    <a href="#analyze" role="tab" data-t="analyze">Analyze</a>
+    <a href="#report" role="tab" data-t="report">Report <span class="badge" id="bRep">0</span></a>
+    <a href="#testset" role="tab" data-t="testset">Test set <span class="badge" id="bTest">8</span></a>
+    <a href="#accuracy" role="tab" data-t="accuracy">Accuracy</a>
+    <a href="#method" role="tab" data-t="method">Method</a>
+  </nav>
+</div></header>
+
+<style>
+.page{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+.tab[hidden]{display:none}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+.head p{margin:6px 0 0;max-width:70ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel h3{margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label.lb{display:block;font-weight:600;margin:0 0 6px;font-size:14px}
+select,input[type=text]{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
+textarea{width:100%;min-height:200px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5;resize:vertical}
+.findtop{display:block;width:100%;min-height:48px;font-size:16px;margin-bottom:12px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:18px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;cursor:pointer}
+.drop:hover{border-color:var(--mut)}.drop input{display:block;margin:8px auto 0;max-width:100%;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#status{margin-top:16px;padding:10px 12px;border-radius:8px;background:var(--soft);font-size:14px}#status:empty{display:none}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;gap:8px}
+.recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.recent button{min-height:34px;font-size:13px;font-weight:500;padding:0 12px;border-radius:999px}
+/* label */
+.facts{border:2px solid var(--ink);border-radius:4px;padding:12px 14px;background:var(--panel)}
+.facts h2{font-size:34px;border-bottom:9px solid var(--ink);padding-bottom:6px}
+.facts .game{font-weight:600;padding:6px 0;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:8px}
+.score{display:flex;justify-content:space-between;align-items:baseline;border-bottom:5px solid var(--ink);padding:8px 0}
+.score b{font-size:18px}.score .n{font-size:clamp(30px,5vw,40px);font-weight:800;white-space:nowrap}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto 60px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ink);font-size:14px}
+.frow .lv{font-weight:800;white-space:nowrap;font-size:13px}
+.segs{display:flex;gap:3px}.segs i{flex:1;height:10px;border:1.5px solid var(--ink);border-radius:2px}
+.l2 .lv{color:var(--red)}.l1 .lv{color:var(--amb)}.l0 .lv{color:var(--mut)}
+.l2 .segs i{background:var(--red)}.l1 .segs i:first-child{background:var(--amb)}
+.facts .foot{font-size:12px;padding-top:8px;color:var(--mut)}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;color:var(--mut)}
+</style>
+<main class="page">
+
+<section class="tab" id="t-analyze" role="tabpanel">
+  <div class="head"><div><h2>Analyze a game</h2><p class="mut">Type a game's name or upload its files. The AI writes up how the game plays, then the AI and the rule checker both look for design features that push children to keep playing.</p></div></div>
+  <div class="grid2">
+    <div class="panel">
+      <form id="findF">
+        <label class="lb" for="title">Game name</label>
+        <input type="text" id="title" placeholder="e.g. Minecraft, Roblox, Candy Crush Saga" autocomplete="off">
+      </form>
+      <div class="recent" id="recent"></div>
+      <div class="or">or</div>
+      <label class="drop" for="files"><b>Upload the game's own files</b><br><span class="small mut">Code, rules or a design document. Best for your own prototypes.</span>
+        <input type="file" id="files" multiple accept=".txt,.md,.js,.ts,.py,.cs,.lua,.java,.json,.html,.gd,.csv"></label>
+      <div class="or">or</div>
+      <label class="lb" for="pick">Try a sample game</label>
+      <select id="pick"></select>
+      <div id="status" role="status"></div>
+      <details id="descBox" style="margin-top:14px">
+        <summary>Description the analysis used <span class="small mut" id="descSrc"></span></summary>
+        <textarea id="desc" aria-label="Game description"></textarea>
+        <div class="row"><button id="runAll">Re-analyze</button><button id="runRules">Rules only</button></div>
+      </details>
+    </div>
+    <div>
+      <button class="pri findtop" id="findB" type="submit" form="findF">Find &amp; analyze</button>
+      <div class="facts" aria-label="Design Facts label">
+        <h2>Design Facts</h2>
+        <div class="game"><span id="fGame"></span><span class="pill" id="fSrc"></span></div>
+        <div class="score"><b>Design health score</b><span class="n" id="fScore">–</span></div>
+        <div id="fRows"></div>
+        <div class="foot">Score starts at 100. Each "Likely" feature takes off 12.5 points and each "Possible" takes off 6. This rates the design only. It is not a medical or clinical rating.</div>
+      </div>
+      <div class="row"><a class="btn pri" href="#report">Open full report</a><button id="copy">Copy report</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sum{font-size:17px;max-width:75ch;margin:0 0 18px}
+.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+@media(max-width:600px){.det{grid-template-columns:minmax(0,1fr)}}
+.cat{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:16px}
+.cat.l2{border-left-color:var(--red)}.cat.l1{border-left-color:var(--amb)}
+.cat .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chip{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.cat p{margin:8px 0 0}
+.ev{font-style:italic;color:var(--mut);border-left:3px solid var(--line);padding-left:10px}
+.fix{background:var(--soft);border-radius:8px;padding:8px 10px}.fix b{color:var(--ok)}
+.agree{color:var(--ok)}.disagree{color:var(--amb)}
+.healthy{margin-top:16px;border-left:5px solid var(--ok)}
+.healthy ul{margin:6px 0 0;padding-left:20px}
+</style>
+<section class="tab" id="t-report" role="tabpanel" hidden>
+  <div class="head"><div><h2 id="rTitle">Report</h2><p class="mut" id="rMeta"></p></div><div class="row" style="margin:0"><button id="copy2">Copy report</button><a class="btn" href="#testset">Add to test set</a></div></div>
+  <p class="sum" id="sumLine"></p>
+  <div class="det" id="det"></div>
+  <div id="healthy"></div>
+</section>
+
+<style>
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px;margin-top:10px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:44px}
+.checks input{width:20px;height:20px;flex:none;accent-color:#111}
+table{border-collapse:collapse;width:100%;background:var(--panel)}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;background:var(--soft)}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.del{min-height:32px;padding:0 10px;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section class="tab" id="t-testset" role="tabpanel" hidden>
+  <div class="head"><div><h2>Test set</h2><p class="mut">Games your team has reviewed by hand. For each game, a person decides which features are really there. The Accuracy tab compares the tool with those answers. This is the "human-reviewed checklist" in your proposal.</p></div></div>
+  <div class="panel">
+    <h3>Review the current game: <span id="tsGame"></span></h3>
+    <p class="small mut" style="margin:0">Tick only the features <b>your team</b> agrees are really in the game. The boxes start from the tool's answer so you can correct it. Saved in this browser only.</p>
+    <div class="checks" id="checks"></div>
+    <div class="row"><button class="pri" id="saveTest">Save to test set</button><span id="saveMsg" class="small mut" style="align-self:center"></span></div>
+  </div>
+  <h3 style="margin:28px 0 6px">Games in the test set</h3>
+  <p class="small mut" style="margin:0 0 10px">The first 8 come with sample answers that Claude wrote as examples. Replace them with your own team's reviews before you report results.</p>
+  <div class="tbl"><table class="stack" id="tsList"></table></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi .big{font-family:"Space Grotesk",sans-serif;font-size:clamp(30px,4vw,40px);font-weight:700;line-height:1}
+.kpi .small{margin-top:6px}
+.meter{height:8px;border-radius:4px;background:var(--soft);margin-top:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap}
+</style>
+<section class="tab" id="t-accuracy" role="tabpanel" hidden>
+  <div class="head"><div><h2>Accuracy</h2><p class="mut">The tool checks every game in the test set for all 8 features. Each yes or no is compared with the person's answer.</p></div>
+    <div class="row" style="margin:0"><button class="pri" id="evRules">Test the rule checker</button><button id="evAI">Test the AI too</button></div></div>
+  <div id="evStatus" class="small mut" role="status" style="margin-bottom:14px">Press a button to start.</div>
+  <div class="kpis" id="kpis"></div>
+  <h3 style="margin:0 0 10px">By feature</h3>
+  <div class="tbl"><table class="stack" id="evCat"><tbody><tr><td class="mut">No results yet.</td></tr></tbody></table></div>
+  <h3 style="margin:28px 0 10px">By game</h3>
+  <div class="tbl"><table class="stack" id="evGames"><tbody><tr><td class="mut">No results yet.</td></tr></tbody></table></div>
+</section>
+
+<style>
+.fw{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.fw .panel p{margin:6px 0 0;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:28px}
+.steps .panel b{display:block;font-family:"Space Grotesk",sans-serif;font-size:15px;margin-bottom:4px}
+.steps .panel p{margin:0;font-size:14px}
+.lim{max-width:75ch}.lim li{margin:6px 0}
+</style>
+<section class="tab" id="t-method" role="tabpanel" hidden>
+  <div class="head"><div><h2>Method</h2><p class="mut">How the analyzer works, and what it can't do.</p></div></div>
+  <div class="steps">
+    <div class="panel"><b>Get the description</b><p>The AI describes the game from its name, or reads the code and design files you upload.</p></div>
+    <div class="panel"><b>Rule checker</b><p>Looks for key phrases and skips ones that come after words like "no" or "without". Healthy signs lower the level by one step.</p></div>
+    <div class="panel"><b>AI reviewer</b><p>Rates each feature, quotes the evidence, explains it in plain words and suggests a healthier option.</p></div>
+    <div class="panel"><b>Human check</b><p>When the two disagree, the app flags the feature for a person to review. People's answers build the test set.</p></div>
+  </div>
+  <h3 style="margin-bottom:12px">The 8 features in the framework</h3>
+  <div class="fw" id="fw"></div>
+  <h3 style="margin:28px 0 8px">Limits</h3>
+  <ul class="lim mut">
+    <li>It rates design features, never players. It does not diagnose gaming disorder and never calls a game "addictive".</li>
+    <li>When it looks up a game by name, it uses what the AI already knows. It can't browse the web, so new or often-updated games may be described wrongly.</li>
+    <li>The rule checker only sees words. It can miss features described in unusual ways and can raise false alarms.</li>
+    <li>The sample answers in the test set are examples. Accuracy only means something once your team has replaced them with its own reviews.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+{
+const CATS=[
+ {id:'endless',name:'Endless play',q:'Does the game lack clear endings or natural places to stop?',
+  pat:['endless','infinite','never[- ]ending','never ends','no end\\b','unlimited levels','keeps going','one more (round|run|level|match|game)','auto-?play','starts? automatically','next (round|match|level) (starts|begins|loads)','forever'],
+  good:['chapters?','final (level|boss|chapter)','\\bending\\b','save (any ?time|whenever)','pause','credits','good place to stop','break (reminder|every)','session ends','missions? with (clear|an) end','\\d+ (hand-made |handmade )?levels'],
+  fix:'Short missions with clear endings, plus a "good place to stop" screen after each one.'},
+ {id:'random',name:'Unpredictable rewards',q:'Do rewards depend on luck instead of skill?',
+  pat:['loot ?(box|boxes|crate|crates)','gacha','random (reward|drop|prize|chest|item|loot)s?','mystery (box|chest|egg|pack|prize)s?','spin (the )?wheel','prize wheel','lucky','chance to (win|get)','rare drops?','card packs?','surprise (reward|prize)s?','lottery','drop rates?','random(ly)? (chosen|picked)'],
+  good:[],fix:'Skill-based achievements. Show players exactly what they will earn and how.'},
+ {id:'urgency',name:'Artificial urgency',q:'Does the game use countdowns or limited-time offers to create pressure?',
+  pat:['limited[- ]time','countdown','expires?','only (today|this week|for \\d+)','flash (sale|event)','hurry','ends in \\d+','timed events?','before (it\'?s|they\'?re) gone','disappears?','season ends','last chance'],
+  good:['self-paced','no time limit','take your time'],fix:'Self-paced challenges that stay available.'},
+ {id:'return',name:'Pressure to come back',q:'Do streaks, daily rewards or notifications pull players back?',
+  pat:['daily (login|log-in|reward|bonus|quest|challenge|spin)s?','streaks?','log ?in every day','every day','once a day','push notifications?','notifications?','come back (tomorrow|every|later|in)','energy (refills|regenerates)','lives refill','wait \\d+ (minutes|hours)','every \\d+ hours','gets? (sad|sick|hungry|lonely)','check in'],
+  good:[],fix:'Optional learning milestones that never punish a missed day.'},
+ {id:'grind',name:'Repetitive tasks',q:'Is progress mostly from doing the same thing over and over?',
+  pat:['grind(ing)?','repeat(ing|edly)? (the )?(same|tasks|levels|missions)','farm(ing)? (coins|xp|gold|resources)','tap (repeatedly|again and again|to collect)','over and over','repetitive','idle game','collect \\d[\\d,]* (coins|gems|items|stars)','replay (the )?same'],
+  good:[],fix:'Reasoning and creative challenges, with each one a little different.'},
+ {id:'time',name:'Rewards for time, not skill',q:'Does the game reward playing longer instead of learning or achieving?',
+  pat:['the longer you play','for (every|each) (minute|hour)','minutes played','hours played','play(ing)? time','playing longer','battle pass','season pass','xp for playing','(rank|level) up (just )?by playing'],
+  good:[],fix:'Recognition for learning and achievement, not for minutes spent.'},
+ {id:'money',name:'Spending pressure',q:'Does the game push players to spend real money?',
+  pat:['in-app purchases?','real money','premium (currency|pass|membership)','buy (gems|coins|lives|boosts|skins|crystals)','gems? can be bought','pay to (win|skip|unlock)','skip (the )?wait','\\bvip\\b','subscription','\\$\\d','speed (it )?up with (gems|coins|crystals)','store sells'],
+  good:['no in-app purchases','no ads','one-time purchase','free with no purchases'],fix:'No pay-to-skip. Everything can be earned by playing well.'},
+ {id:'social',name:'Social pressure',q:'Does the game use friends, teams or rankings to pressure players?',
+  pat:['leaderboards?','public (rank|ranking|score)s?','friends (can|will) see','send (gifts|lives|energy) to friends','invite (your )?friends','(team|guild|clan) (needs|depends|expects|requires)','let your (team|friends) down','ranked against','compare (your )?score'],
+  good:['cooperative','co-op','work together'],fix:'Cooperative problem-solving where nobody is shamed for leaving.'}
+];
+const LV=['Not found','Possible','Likely'];
+const SAMPLES=[
+ {name:'Crystal Quest Forever',labels:['endless','random','urgency','return','money'],text:'Crystal Quest Forever is an endless runner. Players dash through levels that never end and try to beat their best distance. Every day players get a daily login reward, and keeping a 7-day streak unlocks a special costume. Players open mystery chests that give random items, with rare drops worth a lot. A limited-time event changes every weekend, with a countdown timer on the main screen. Players can buy gems with real money to revive after crashing.'},
+ {name:'Garden Builders',labels:['return','grind','money','social'],text:'In Garden Builders, players plant crops that grow in real time. Crops are ready every 4 hours, and push notifications remind players to come back and harvest. Players tap to collect each fruit, and they repeat the same harvesting tasks to earn coins for bigger gardens. Players can speed it up with gems from the store. Players send gifts to friends, and friends can see whose garden is biggest.'},
+ {name:'Puzzle Path',labels:[],text:'Puzzle Path has 40 hand-made puzzle levels across 5 chapters. Each chapter ends with a short story scene, and the final chapter has a real ending and credits. Players can save any time and pause between puzzles. Hints explain the idea without giving away the answer. The game is a one-time purchase with no ads.'},
+ {name:'Battle Arena Kids',labels:['endless','random','urgency','time','money','social'],text:'Battle Arena Kids is a team battle game. When a match finishes, the next match starts automatically. A battle pass gives XP for every minute in matches, and the season ends in 30 days. Winning players get loot crates with random skins. Top players appear on a public leaderboard. Players can buy the premium pass for $9.99.'},
+ {name:'Space Science Lab',labels:[],text:'Space Science Lab is made up of 12 missions with clear endings. In each mission, players run experiments about gravity, light and planets, then answer questions to explain what happened. In co-op mode, two players work together to fix a space station. Stars are earned for correct reasoning, and a summary screen at the end of each mission is a good place to stop.'},
+ {name:'Pet Pals',labels:['return','random'],text:'In Pet Pals, players take care of a cute virtual pet. Players must feed the pet every day or it gets sad. Notifications tell players when the pet is hungry. Taking care of the pet for many days in a row builds a streak. Players can hatch mystery eggs to get a surprise new pet.'},
+ {name:'Coin Collector',labels:['grind','time','random','return'],text:'Coin Collector asks players to collect 1,000 coins to unlock the next world. Players replay the same level over and over to collect enough. Players also earn bonus coins for every minute played. Once a day, players can spin the wheel for a chance to win a big prize.'},
+ {name:'Build Together',labels:['endless'],text:'Build Together is an open sandbox where players create anything they imagine. There are no levels, and the world keeps going as long as players want. Players can build with friends in cooperative mode. The game shows a break reminder every 30 minutes.'}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NEG=/\b(no|not|never|without|zero|free of|doesn'?t|don'?t|isn'?t|aren'?t|won'?t|nothing)\b/i;
+const nm=id=>CATS.find(c=>c.id===id).name;
+
+/* tabs */
+const TABS=['analyze','report','testset','accuracy','method'];
+function show(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'analyze';
+  for(const x of TABS)$('t-'+x).hidden=x!==t;
+  for(const a of document.querySelectorAll('nav a'))a.setAttribute('aria-selected',a.dataset.t===t?'true':'false');
+  window.scrollTo(0,0)}
+addEventListener('hashchange',show);
+
+/* rule checker */
+function sentence(t,i){let a=t.lastIndexOf('.',i-1);a=a<0?0:a+1;let b=t.indexOf('.',i);b=b<0?t.length:b+1;return t.slice(a,b).trim()}
+function find(t,pats){const hits=[];for(const p of pats){const re=new RegExp('\\b'+p,'gi');let m;while((m=re.exec(t))){const seg=t.slice(Math.max(0,m.index-40),m.index).split(/[.!?;,]/).pop();if(NEG.test(seg))continue;hits.push({i:m.index,w:m[0]})}}
+  hits.sort((x,y)=>x.i-y.i);const seen=new Set(),out=[];for(const h of hits){const s=sentence(t,h.i);if(!seen.has(s)){seen.add(s);out.push({w:h.w,s})}}return{n:hits.length,sents:out}}
+function rules(t){const r={};for(const c of CATS){const bad=find(t,c.pat),good=c.good.length?find(t,c.good):{n:0,sents:[]};let lv=bad.n>=2?2:bad.n?1:0;if(good.n&&lv>0)lv--;r[c.id]={level:lv,evidence:bad.sents.slice(0,2).map(x=>x.s),good:good.sents.map(x=>x.w)}}return r}
+
+/* AI */
+let sampleP=null;
+function getSample(){if(!sampleP)sampleP=(window.claude&&window.claude.use)?Promise.resolve(window.claude.use('sample')).catch(()=>null):Promise.resolve(null);return sampleP}
+function prompt(title,t){return `You are the Game-Mechanic Analyzer in ReGame AI, a student project that helps redesign children's games to be healthier.
+Check the GAME DESIGN below for these 8 features:
+${CATS.map(c=>`- ${c.id}: ${c.name}. ${c.q}`).join('\n')}
+
+Rules:
+- Judge only design features described in the text. Never diagnose players, and never call the game "addictive".
+- level is "none", "possible" (hinted or mild) or "likely" (clearly described).
+- Mentions that are negated ("no loot boxes") do not count.
+- evidence: a short exact quote from the text, or "".
+- why: one plain sentence a 12-year-old can understand.
+- fix: one healthier alternative mechanic for this game.
+- healthy: up to 4 healthy design features the game already has.
+Return ONLY JSON in this shape:
+{"summary":"two sentences","categories":[{"id":"endless","level":"none","evidence":"","why":"","fix":""}],"healthy":[""]}
+Include all 8 ids in order.
+
+Game name: ${title||'Untitled'}
+Game description:
+"""${t}"""`}
+async function ai(title,t){const s=await getSample();if(!s)throw{code:'not_granted'};
+  const p=prompt(title,t);let v;
+  if(typeof s.json==='function'){v=await s.json(p,{modelTier:'default'})}else{const r=await s(p,{modelTier:'default'});v=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0])}
+  const m={};for(const c of CATS){const x=(v.categories||[]).find(y=>y&&y.id===c.id)||{};m[c.id]={level:Math.max(0,['none','possible','likely'].indexOf(x.level)),evidence:x.evidence||'',why:x.why||'',fix:x.fix||''}}
+  return{cats:m,summary:String(v.summary||''),healthy:Array.isArray(v.healthy)?v.healthy.filter(Boolean).map(String):[]}}
+const errMsg=(e,what)=>e&&e.code==='not_granted'?`${what} needs the AI, and it isn't available in this view.`:e&&e.code==='rate_limited'?'Too many AI requests. Wait a minute and try again.':`Something went wrong: ${e&&e.message||'unknown error'}.`;
+
+/* state + render */
+let cur={title:'',text:'',r:null,a:null,src:''};
+const finalLv=id=>cur.a?cur.a.cats[id].level:cur.r[id].level;
+function score(get){let s=100;for(const c of CATS){const l=get(c.id);s-=l===2?12.5:l===1?6:0}return Math.max(0,Math.round(s))}
+function render(){if(!cur.r)return;
+  const sc=score(finalLv),found=CATS.filter(c=>finalLv(c.id)>0).length;
+  $('fGame').textContent=cur.title||'Untitled';$('fScore').textContent=sc+'/100';
+  $('fRows').innerHTML=CATS.map(c=>{const l=finalLv(c.id);return `<div class="frow l${l}"><span>${esc(c.name)}</span><span class="lv">${LV[l]}</span><span class="segs"><i></i><i></i></span></div>`}).join('');
+  $('fSrc').textContent=cur.a?'AI + rules':'Rules only';
+  $('bRep').textContent=found;$('bRep').classList.toggle('hot',found>0);
+  $('rTitle').textContent=cur.title||'Untitled game';
+  $('rMeta').textContent=`Design health score ${sc}/100 · ${found} of 8 features found · ${cur.a?'AI result, cross-checked by rules':'Rule checker only'}`;
+  $('sumLine').textContent=cur.a&&cur.a.summary?cur.a.summary:'Run the AI to get explanations in plain language. The rule checker shows the sentences that set it off.';
+  const order=[...CATS].sort((x,y)=>finalLv(y.id)-finalLv(x.id));
+  $('det').innerHTML=order.map(c=>{const l=finalLv(c.id),rl=cur.r[c.id],al=cur.a&&cur.a.cats[c.id];
+    const col=l===2?'var(--red)':l===1?'var(--amb)':'var(--mut)';
+    let cmp='';if(al){const same=(al.level>0)===(rl.level>0);cmp=`<p class="small ${same?'agree':'disagree'}">Rules: ${LV[rl.level]} · AI: ${LV[al.level]}${same?' · They agree':' · They disagree, so a person should check'}</p>`}
+    const ev=al&&al.evidence?[al.evidence]:rl.evidence;
+    return `<div class="cat l${l}"><div class="top"><h3>${esc(c.name)}</h3><span class="chip" style="color:${col}">${LV[l]}</span></div>
+      <p class="small mut">${esc(c.q)}</p>
+      ${l>0&&ev.length?ev.map(e=>`<p class="ev">"${esc(e)}"</p>`).join(''):''}
+      ${al&&al.why?`<p>${esc(al.why)}</p>`:''}
+      ${l>0?`<p class="fix"><b>Healthier option:</b> ${esc(al&&al.fix?al.fix:c.fix)}</p>`:''}
+      ${rl.good.length?`<p class="small mut">Healthy signs found by rules: ${esc(rl.good.join(', '))}</p>`:''}${cmp}</div>`}).join('');
+  $('healthy').innerHTML=cur.a&&cur.a.healthy.length?`<div class="panel healthy"><h3>Healthy design already in this game</h3><ul>${cur.a.healthy.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>`:'';
+  $('tsGame').textContent=cur.title||'Untitled';
+  $('checks').innerHTML=CATS.map(c=>`<label><input type="checkbox" value="${c.id}" ${finalLv(c.id)>0?'checked':''}> ${esc(c.name)}</label>`).join('');
+}
+const st=m=>{$('status').textContent=m};
+function setDesc(text,src){$('desc').value=text;cur.src=src;$('descSrc').textContent=src?'· '+src:''}
+function runRules(){cur.title=$('title').value.trim();cur.text=$('desc').value.trim();if(!cur.text){st('Add a game first.');return false}cur.r=rules(cur.text);cur.a=null;render();return true}
+const busy=on=>{for(const id of['findB','runAll','runRules','files'])$(id).disabled=on};
+async function runAll(){if(!runRules())return;busy(true);st('The AI is checking the design…');
+  try{cur.a=await ai(cur.title,cur.text);render();remember();st(`Done. ${CATS.filter(c=>finalLv(c.id)>0).length} of 8 features found. Open the Report tab for details.`)}
+  catch(e){remember();st(errMsg(e,'The AI check')+' Showing the rule checker\'s results.')}finally{busy(false)}}
+
+/* describe from name or files */
+const FOCUS='levels and endings (are there natural stopping points?), how rewards are earned (skill or chance, such as loot boxes or random drops), timed events or countdowns, daily rewards, streaks or notifications, repetitive tasks, rewards for time played or battle/season passes, purchases with real money, and social features such as leaderboards, gifting or team obligations';
+async function describe(p){const s=await getSample();if(!s)throw{code:'not_granted'};
+  $('descBox').open=true;setDesc('','the AI is writing…');
+  const r=await s(p,{modelTier:'default',onText:({text})=>{$('desc').value=text}});return(r.text||'').trim()}
+$('findF').addEventListener('submit',async e=>{e.preventDefault();const name=$('title').value.trim();if(!name){$('title').focus();st('Type a game name first.');return}
+  $('pick').value='';busy(true);st(`Looking up how ${name} plays…`);
+  try{const t=await describe(`Describe the video game "${name}" for a game-design review. Write 6 to 9 plain, factual sentences about how it actually plays, covering: ${FOCUS}.
+Only state what you are confident is true. If the game has several modes or versions, describe the most common current one and say which. Do not judge the game or call anything healthy, unhealthy or addictive. Write in the present tense, with no headings or lists.
+If you do not know this game, reply with exactly: UNKNOWN`);
+    if(/^UNKNOWN\b/i.test(t)){setDesc('','');st(`The AI doesn't know a game called "${name}". Check the spelling, or upload the game's files instead.`);return}
+    setDesc(t,'written by AI from what it knows, so check it');busy(false);await runAll()}
+  catch(err){st(errMsg(err,'Looking up a game')+' Upload the game\'s files or try a sample game.')}finally{busy(false)}});
+$('files').addEventListener('change',async()=>{const fl=[...$('files').files];if(!fl.length)return;$('pick').value='';
+  let raw='';for(const f of fl){if(f.size>2e6)continue;raw+=`\n\n===== ${f.name} =====\n`+await f.text()}raw=raw.slice(0,60000);
+  if(!raw.trim()){st('Those files could not be read as text.');return}
+  $('title').value=fl[0].name.replace(/\.[^.]+$/,'');busy(true);st(`Reading ${fl.length} file${fl.length>1?'s':''}…`);
+  try{const t=await describe(`Below are files from a video game: code, rules or design notes. Write 6 to 10 plain sentences describing how the game plays, covering: ${FOCUS}.
+Base it only on the files. Name the specific mechanics you see, such as random reward code, timers, daily login checks, notification calls or purchase screens. If something isn't in the files, don't mention it. Do not judge or call anything unhealthy. No headings or lists.
+
+FILES:${raw}`);
+    setDesc(t,'written by AI from your files');busy(false);await runAll()}
+  catch(err){setDesc(raw.trim(),'raw file text');busy(false);runRules();st('The AI could not read the files, so the rule checker was run on the raw text instead.')}
+  finally{busy(false);$('files').value=''}});
+$('pick').innerHTML='<option value="">Choose a sample…</option>'+SAMPLES.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');
+$('pick').addEventListener('change',e=>{const s=SAMPLES[e.target.value];if(s){$('title').value=s.name;setDesc(s.text,'sample game');runAll()}});
+$('runRules').addEventListener('click',()=>{if(runRules())st('Rule checker done.')});
+$('runAll').addEventListener('click',runAll);
+
+/* recent analyses */
+const RK='regame.recent.v1';
+function getR(){try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch{return[]}}
+function remember(){if(!cur.text||cur.src==='sample game')return;try{const a=getR().filter(x=>x.title!==cur.title);a.unshift({title:cur.title||'Untitled',text:cur.text,src:cur.src});localStorage.setItem(RK,JSON.stringify(a.slice(0,6)))}catch{}renderRecent()}
+function renderRecent(){const a=getR();$('recent').innerHTML=a.length?'<span class="small mut" style="align-self:center">Recent:</span>'+a.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.title)}</button>`).join(''):''}
+$('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=getR()[+b.dataset.i];if(!x)return;$('pick').value='';$('title').value=x.title;setDesc(x.text,x.src);runAll()});
+
+/* copy */
+async function copyRep(){if(!cur.r)return;const lines=[`ReGame AI · Design Facts: ${cur.title||'Untitled'}`,`Design health score: ${score(finalLv)}/100 (${cur.a?'AI + rules':'rules only'})`,''];
+  for(const c of CATS){const l=finalLv(c.id);lines.push(`${c.name}: ${LV[l]}`);if(l>0)lines.push(`  Healthier option: ${cur.a&&cur.a.cats[c.id].fix||c.fix}`)}
+  if(cur.a&&cur.a.summary)lines.push('',cur.a.summary);
+  try{await navigator.clipboard.writeText(lines.join('\n'));st('Report copied.')}catch{st('Copying was blocked here.')}}
+$('copy').addEventListener('click',copyRep);$('copy2').addEventListener('click',async()=>{await copyRep();$('copy2').textContent='Copied';setTimeout(()=>$('copy2').textContent='Copy report',1500)});
+
+/* test set */
+const KEY='regame.tests.v1';
+function loadT(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}}
+function saveT(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch{return false}}
+function allTests(){return[...SAMPLES.map(s=>({...s,sample:true})),...loadT()]}
+function renderTS(){const T=allTests();$('bTest').textContent=T.length;
+  $('tsList').innerHTML='<thead><tr><th>Game</th><th>Features the person found</th><th></th></tr></thead><tbody>'+T.map((g,i)=>`<tr><td><b>${esc(g.name)}</b>${g.sample?' <span class="pill">sample</span>':''}</td><td>${g.labels.length?esc(g.labels.map(nm).join(', ')):'<span class="mut">Nothing unhealthy</span>'}</td><td>${g.sample?'':`<button class="del" data-i="${i-SAMPLES.length}">Remove</button>`}</td></tr>`).join('')+'</tbody>'}
+$('saveTest').addEventListener('click',()=>{if(!cur.text){$('saveMsg').textContent='Analyze a game first.';return}
+  const labels=[...document.querySelectorAll('#checks input:checked')].map(x=>x.value);const a=loadT();
+  a.push({name:cur.title||'Untitled game',text:cur.text,labels});$('saveMsg').textContent=saveT(a)?`Saved. ${a.length} game${a.length>1?'s':''} of your own so far.`:'This browser blocked saving.';renderTS()});
+$('tsList').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const a=loadT();a.splice(+b.dataset.i,1);saveT(a);renderTS()});
+
+/* accuracy */
+const aiCache=new Map();
+function errs(pred,labels){const L=new Set(labels),o=[];for(const c of CATS){const p=pred[c.id]>0,h=L.has(c.id);if(p&&!h)o.push('False alarm: '+c.name);if(!p&&h)o.push('Missed: '+c.name)}return o}
+function stats(T,preds){const per={};let ok=0,tot=0;for(const c of CATS)per[c.id]={tp:0,fp:0,fn:0,tn:0};
+  T.forEach((g,i)=>{const L=new Set(g.labels);for(const c of CATS){const p=preds[i][c.id]>0,h=L.has(c.id),s=per[c.id];if(p&&h)s.tp++;else if(p)s.fp++;else if(h)s.fn++;else s.tn++;tot++;if(p===h)ok++}});return{per,acc:tot?ok/tot:0,ok,tot}}
+const pct=x=>Math.round(x*100)+'%';
+function kpi(v,label,frac){return `<div class="panel kpi"><div class="big">${v}</div>${frac!=null?`<div class="meter"><i style="width:${Math.round(frac*100)}%"></i></div>`:''}<div class="small mut">${label}</div></div>`}
+function renderEval(T,rp,rs,ap,as){
+  $('kpis').innerHTML=kpi(pct(rs.acc),`Rule checker: ${rs.ok} of ${rs.tot} answers right`,rs.acc)+(as?kpi(pct(as.acc),`AI: ${as.ok} of ${as.tot} answers right`,as.acc):'')+kpi(T.length,'Games tested, 8 features each',null);
+  const cell=s=>`${s.tp+s.tn}/${s.tp+s.tn+s.fp+s.fn} right · ${s.fn} missed · ${s.fp} false alarm${s.fp===1?'':'s'}`;
+  $('evCat').innerHTML='<thead><tr><th>Feature</th><th>Rule checker</th>'+(as?'<th>AI</th>':'')+'</tr></thead><tbody>'+CATS.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${cell(rs.per[c.id])}</td>${as?`<td>${cell(as.per[c.id])}</td>`:''}</tr>`).join('')+'</tbody>';
+  const f=e=>e.length?esc(e.join('; ')):'<span class="agree">All right</span>';
+  $('evGames').innerHTML='<thead><tr><th>Game</th><th>Rule checker</th>'+(as?'<th>AI</th>':'')+'</tr></thead><tbody>'+T.map((g,i)=>`<tr><td><b>${esc(g.name)}</b>${g.sample?' <span class="pill">sample</span>':''}</td><td>${f(errs(rp[i],g.labels))}</td>${as?`<td>${f(errs(ap[i],g.labels))}</td>`:''}</tr>`).join('')+'</tbody>'}
+function evalRules(){const T=allTests();const rp=T.map(g=>{const r=rules(g.text),o={};for(const c of CATS)o[c.id]=r[c.id].level;return o});return{T,rp,rs:stats(T,rp)}}
+$('evRules').addEventListener('click',()=>{const{T,rp,rs}=evalRules();renderEval(T,rp,rs);$('evStatus').textContent=`Rule checker tested on ${T.length} games.`});
+$('evAI').addEventListener('click',async()=>{const b=$('evAI');b.disabled=true;const{T,rp,rs}=evalRules();const ap=[];
+  try{for(let i=0;i<T.length;i++){$('evStatus').textContent=`The AI is checking game ${i+1} of ${T.length}…`;const key=T[i].name+'|'+T[i].text;
+      if(!aiCache.has(key))aiCache.set(key,await ai(T[i].name,T[i].text));const a=aiCache.get(key),o={};for(const c of CATS)o[c.id]=a.cats[c.id].level;ap.push(o)}
+    renderEval(T,rp,rs,ap,stats(T,ap));$('evStatus').textContent='Done. Where the AI and the person disagree, look at the game again. Sometimes the person\'s answer is the one to fix.'}
+  catch(e){renderEval(T,rp,rs);$('evStatus').textContent=errMsg(e,'Testing the AI')+' Only the rule checker was tested.'}
+  finally{b.disabled=false}});
+
+/* method */
+const show4=p=>p.replace(/\\b|\\d\+?|\\\$|[\\()?|+\[\]*]/g,' ').replace(/\s+/g,' ').trim();
+$('fw').innerHTML=CATS.map(c=>`<div class="panel"><h3>${esc(c.name)}</h3><p>${esc(c.q)}</p><p class="small mut">Phrases it looks for include: ${esc(c.pat.slice(0,4).map(show4).join(' · '))}</p><p class="small"><b style="color:var(--ok)">Healthier option:</b> ${esc(c.fix)}</p></div>`).join('');
+
+/* start */
+$('pick').value='0';$('title').value=SAMPLES[0].name;setDesc(SAMPLES[0].text,'sample game');cur.title=SAMPLES[0].name;
+cur.text=SAMPLES[0].text;cur.r=rules(cur.text);render();renderRecent();renderTS();show();
+}
+</script>
+</body>
+</html>
